@@ -5,11 +5,13 @@ CircleDynamics is a self-contained Google Colab-compatible notebook for descript
 
 ## Run
 
-Open [CircleDynamics.ipynb](CircleDynamics.ipynb) in Google Colab or Jupyter and run all four code cells. The default **Synthetic demo** requires no external data. To use your own authorized inert-standard coordinate data, change SOURCE to **CSV path** or **Colab upload**. Colab upload transfers the chosen file to that hosted runtime; only provide permitted files. The notebook installs missing dependencies only; actual versions are recorded in the provenance output.
+Open [CircleDynamics.ipynb](CircleDynamics.ipynb) in Google Colab or Jupyter and run all five code cells. The default **Synthetic demo** requires no external data. To use your own authorized inert-standard coordinate data, change SOURCE to **CSV/TSV path** or **Colab upload**. Colab upload transfers the chosen file to that hosted runtime; only provide permitted files. The notebook installs missing dependencies only; actual versions are recorded in the provenance output.
 
-The included [toy_observations.csv](toy_observations.csv) demonstrates the 2D schema. It contains two separate sets of four fictional observed points; one observation is absent in the second time frame. Full 3D demo coordinates are generated deterministically within the notebook.
+The included [CircleDynamics-example.csv](CircleDynamics-example.csv) demonstrates the 2D schema. It contains two separate sets of four fictional observed points; one observation is absent in the second time frame. Full 3D demo coordinates are generated deterministically within the notebook. Download [empty 2D template](CircleDynamics-template.csv) or [empty 3D template](CircleDynamics-template-3d.csv) and fill it with already measured coordinates. Cell 4 generates fresh copies locally (without overwriting edited templates), and the optional DOWNLOAD_TEMPLATES flag downloads them in Colab before the analysis/import step. Use TABLE_PATH for local CSV/TSV, or Colab upload to choose one file.
 
-## CSV schema
+## CSV/TSV schema
+
+Use UTF-8 comma CSV or tab TSV, exact case-sensitive headers and a decimal point. Semicolon CSV, duplicate headers, inconsistent row lengths and malformed quoting are rejected. FASTA is a sequence record and cannot generate measured physical coordinates; [CircleLedger](https://github.com/GenomicFlow/circle-ledger) provides sequence-coordinate representations only, not physical measurements.
 
 | Column | Meaning |
 |---|---|
@@ -49,7 +51,7 @@ Run the pure-Python regression suite with the same dependencies as the notebook:
 
     python -m unittest -v test_circle_dynamics
 
-All seven tests passed: analytical circle, ellipse/rigid transforms, 2D and 3D data, missingness and nonbridging adjacency, zero/absent/incomplete measurement uncertainties, reproducibility, invalid inputs, demo animation and trend serialization.
+All nine tests passed: analytical circle, ellipse/rigid transforms, 2D and 3D data, missingness and nonbridging adjacency, zero/absent/incomplete measurement uncertainties, reproducibility, invalid inputs, demo animation and trend serialization, CSV/TSV equivalence, empty and changed templates, and invalid delimiter/header/row handling.
 
 Every actual notebook code cell was executed in sequence in a single Python process, using Python 3.12.16, NumPy 2.3.5, pandas 2.2.3, Plotly 6.9.0 and Matplotlib (version recorded in generated provenance). The generated demo ZIP passed CRC/integrity inspection; actual PNG output was visually reviewed. A live Jupyter kernel could not bind local TCP/IPC sockets in the test environment. Google Colab execution and browser WebGL playback were not independently verified. No experimental validation or performance comparison is claimed.
 

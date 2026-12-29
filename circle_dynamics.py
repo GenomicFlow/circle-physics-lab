@@ -1,6 +1,7 @@
 """CircleDynamics: descriptive metrology for supplied inert ring-standard points."""
 from __future__ import annotations
 
+import csv
 import hashlib
 import io
 import json
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 REQUIRED = {"time", "point_id", "order", "x", "y"}
 METRICS = ("mean_radius", "radius_cv", "axis_ratio", "planarity_rms",
            "polygon_perimeter", "centroid_x", "centroid_y", "centroid_z")
@@ -29,19 +30,72 @@ class Observations:
     uncertainty: bool
     source_sha256: str
 
+EXAMPLE_CSV = """time,point_id,order,x,y,sigma_x,sigma_y
+0,A,0,1,0,0.02,0.02
+0,B,1,0,1,0.02,0.02
+0,C,2,-1,0,0.02,0.02
+0,D,3,0,-1,0.02,0.02
+1,A,0,1.1,0,0.02,0.02
+1,B,1,,,,
+1,C,2,-1.1,0,0.02,0.02
+1,D,3,0,-1,0.02,0.02
+"""
+TEMPLATE_CSV = "time,point_id,order,x,y\n"
+TEMPLATE_3D_CSV = "time,point_id,order,x,y,z\n"
+
+def write_input_templates(directory: Path = Path("CircleDynamics_templates")) -> tuple[Path, ...]:
+    """Write fictional example and empty 2D/3D headers without overwriting existing files."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, content in (("CircleDynamics-example.csv",EXAMPLE_CSV),
+                          ("CircleDynamics-template.csv",TEMPLATE_CSV),("CircleDynamics-template-3d.csv",TEMPLATE_3D_CSV)):
+        path = directory/name
+        expected = content.encode()
+        if path.exists() and path.read_bytes() != expected:
+            raise FileExistsError(f"Refusing to overwrite changed template: {path}. Choose a new template directory.")
+        if not path.exists():
+            path.write_bytes(expected)
+        paths.append(path)
+    return tuple(paths)
+
 def load_observations(data: bytes) -> Observations:
-    """Parse UTF-8 CSV bytes; blanks mean fully missing coordinates, not zeros."""
+    """Parse UTF-8 comma CSV or tab TSV; blank coordinates mean missing, not zero."""
     if len(data) > 20 * 1024 * 1024:
-        raise ValueError("CSV exceeds the 20 MiB prototype limit.")
+        raise ValueError("CSV/TSV exceeds the 20 MiB prototype limit.")
     try:
-        table = pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False,
-                            encoding="utf-8-sig")
-    except Exception as exc:
-        raise ValueError(f"Could not read the CSV: {exc}") from exc
-    if not REQUIRED.issubset(table.columns):
-        raise ValueError("Required columns: time, point_id, order, x, y (z optional).")
-    if len(table)==0 or len(table)>MAX_ROWS:
-        raise ValueError(f"CSV must contain 1–{MAX_ROWS:,} rows.")
+        decoded = data.decode("utf-8-sig")
+    except UnicodeError as exc:
+        raise ValueError("Input must be UTF-8 text.") from exc
+    if not decoded.strip() or decoded.lstrip().startswith(">"):
+        raise ValueError("Expected a CSV/TSV coordinate table, not a FASTA sequence or empty file.")
+    # Parse candidate headers rather than sniffing data values. Reject mixed/unsupported formats.
+    selected = []
+    try:
+        for delimiter in (",", "\t"):
+            header = next(csv.reader(io.StringIO(decoded),delimiter=delimiter,strict=True), [])
+            if REQUIRED.issubset(header):
+                selected.append((delimiter,header))
+        if len(selected) != 1:
+            raise ValueError("Use comma CSV or tab TSV with exact headers time, point_id, order, x, y (z optional); decimal point.")
+        delimiter,header = selected[0]
+        if len(set(header)) != len(header) or any(not h for h in header):
+            raise ValueError("Headers must be nonempty and unique.")
+        records = csv.reader(io.StringIO(decoded),delimiter=delimiter,strict=True)
+        next(records)
+        rows = []
+        for record in records:
+            if not record: continue
+            if len(record) != len(header):
+                raise ValueError(f"Row ending at line {records.line_num} has {len(record)} fields; expected {len(header)}.")
+            rows.append(record)
+            if len(rows)>MAX_ROWS:
+                raise ValueError(f"Table must contain 1–{MAX_ROWS:,} rows.")
+    except csv.Error as exc:
+        raise ValueError(f"Invalid CSV/TSV quoting: {exc}") from exc
+    if not rows:
+        raise ValueError("Template contains headers only; fill it with measured coordinates first.")
+    table=pd.DataFrame(rows,columns=header)
     dims = ("x", "y", "z") if "z" in table else ("x", "y")
     sigmas=tuple("sigma_"+d for d in dims)
     has_sigma=all(c in table for c in sigmas)

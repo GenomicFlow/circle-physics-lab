@@ -1,9 +1,11 @@
 import io
 import unittest
+import tempfile
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from circle_dynamics import (load_observations,geometry_batch,analyze,synthetic_demo,
-                             frame_arrays,build_figures,METRICS)
+                             frame_arrays,build_figures,METRICS,write_input_templates, EXAMPLE_CSV)
 
 def ideal_ring(d=3,n=32,r=5.,sigma=0.,missing=(),time=0):
     a=np.linspace(0,2*np.pi,n,endpoint=False)
@@ -90,6 +92,38 @@ class DynamicsTests(unittest.TestCase):
         fail(base.assign(point_id=""))
         partial=base.copy();partial.loc[0,"x"]=np.nan;fail(partial)
         with self.assertRaises(ValueError):load_observations(b"time,point_id,order,x,y\n0,a,0,wat,1\n")
+
+    def test_csv_tsv_and_templates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            example,template2d,template3d=write_input_templates(Path(folder))
+            self.assertEqual(example.read_bytes(),EXAMPLE_CSV.encode())
+            self.assertEqual(write_input_templates(Path(folder)),(example,template2d,template3d))
+            csv_obs=load_observations(example.read_bytes())
+            self.assertEqual(csv_obs.dimensions,("x","y"))
+            self.assertEqual(len(csv_obs.times),2)
+            tsv=example.read_text().replace(",", "\t").encode()
+            tsv_obs=load_observations(tsv)
+            pd.testing.assert_frame_equal(csv_obs.table,tsv_obs.table)
+            pd.testing.assert_frame_equal(analyze(csv_obs,draws=40), analyze(tsv_obs,draws=40))
+            for t in (template2d,template3d):
+                with self.assertRaisesRegex(ValueError,"headers only"):
+                    load_observations(t.read_bytes())
+            example.write_text("changed")
+            with self.assertRaises(FileExistsError):write_input_templates(Path(folder))
+
+    def test_bad_delimiters_headers_rows(self):
+        for content in (
+            b"time;point_id;order;x;y\n0;A;0;1;2\n",
+            b"time,point_id,order,x,y,x\n0,A,0,1,2,1\n",
+            b"time,point_id,order,x,y\n0,A,0,1,2,extra\n",
+            b"time,point_id,order,x,y\n0,A,0,1\n",
+            b"time,point_id,order,x,y\n0,A,0,\"1,2\n",
+            b"time,point_id,order,x,y\n0,A,0,1,2\n1,B,1,3,4,5\n",
+            b">record\nACTG\n",
+            b"\xff\x00"
+        ):
+            with self.subTest(content=content), self.assertRaises(ValueError):
+                load_observations(content)
 
     def test_demo_reproducible_and_missing(self):
         a=synthetic_demo();self.assertEqual(a,synthetic_demo())

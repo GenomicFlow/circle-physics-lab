@@ -9,11 +9,11 @@ nb.metadata={"kernelspec":{"display_name":"Python 3","language":"python","name":
              "colab":{"provenance":[],"include_colab_link":True}}
 nb.cells=[
 nbf.v4.new_markdown_cell("""# CircleDynamics
-### Descriptive coordinate metrology · GenomicFlow · Experimental prototype 0.1.0
+### Descriptive coordinate metrology · GenomicFlow · Experimental prototype 0.1.1
 
 Analyze a supplied time-series of **observed points from inert ring standards**, either 2D or 3D. The animation displays measured coordinates and joins only adjacent observed points in the supplied roster. This is not a physical simulation, biological topology predictor, sequence-analysis tool or experimental protocol. All included examples are artificial geometry; no experimental validation is claimed.
 
-**Run cells in order.** The default artificial demo needs no input. To use your own inert-standard observations, edit Cell 2."""),
+**Run cells in order.** The default artificial demo needs no input. To use your own inert-standard observations, edit Cell 2 after checking the templates in Cell 4."""),
 nbf.v4.new_code_cell("""# @title 1 · Check dependencies
 import importlib.util
 import subprocess
@@ -27,12 +27,12 @@ if missing:
 print("Dependency check complete. Installed versions are captured in provenance.json.")"""),
 nbf.v4.new_markdown_cell("""## Input contract
 
-UTF-8 CSV, comma separated, decimal point. Required columns: `time,point_id,order,x,y`; optional `z` makes every record 3D. Provide consistent coordinate and time units. `time` is numeric and defines a frame; `point_id` identifies the same landmark at every frame; `order` is a unique contiguous integer 0…N−1 defining its cyclic order on the supplied inert standard. Include one row per landmark/time or omit missing observations; if including a missing point, leave **all** its coordinate fields blank. Supply optional coordinate standard deviations `sigma_x,sigma_y[,sigma_z]` in the same units; blank uncertainty prevents conditional intervals for that frame, never defaults to zero. The expected roster is the union of supplied IDs (every expected landmark must appear in at least one row to be counted). No coordinate or missing-value imputation.
+UTF-8 comma CSV or tab TSV, decimal point; headers are case-sensitive. Required columns: `time,point_id,order,x,y`; optional `z` makes every record 3D. Provide consistent coordinate and time units. `time` is numeric and defines a frame; `point_id` identifies the same landmark at every frame; `order` is a unique contiguous integer 0…N−1 defining its cyclic order on the supplied inert standard. Include one row per landmark/time or omit missing observations; if including a missing point, leave **all** its coordinate fields blank. Supply optional coordinate standard deviations `sigma_x,sigma_y[,sigma_z]` in the same units; blank uncertainty prevents conditional intervals for that frame, never defaults to zero. The expected roster is the union of supplied IDs (every expected landmark must appear in at least one row to be counted). No coordinate or missing-value imputation.
 
-An artificial example with 72 landmarks over 24 time points is supplied by the program. Select `CSV path` or `Colab upload` only for your own permitted inert-standard data. Upload mode sends your chosen file into the Google Colab runtime; do not use confidential records unless its use is authorized."""),
+An artificial example with 72 landmarks over 24 time points is supplied by the program. Select `CSV/TSV path` or `Colab upload` only for your own permitted inert-standard data. FASTA is a sequence record and cannot generate measured physical coordinates; use CircleLedger for sequence-coordinate representations only. Upload mode sends your chosen file into the Google Colab runtime; do not use confidential records unless its use is authorized."""),
 nbf.v4.new_code_cell("""# @title 2 · Input and output settings
-SOURCE = "Synthetic demo" # @param ["Synthetic demo", "CSV path", "Colab upload"]
-CSV_PATH = "observations.csv" # @param {type:"string"}
+SOURCE = "Synthetic demo" # @param ["Synthetic demo", "CSV/TSV path", "Colab upload"]
+TABLE_PATH = "observations.csv" # @param {type:"string"}
 DEMO_DIMENSIONS = 3 # @param [2,3] {type:"raw"}
 COORDINATE_UNIT = "a.u." # @param {type:"string"}
 TIME_UNIT = "frame" # @param {type:"string"}
@@ -40,6 +40,7 @@ MIN_COVERAGE = 0.75 # @param {type:"number"}
 UNCERTAINTY_DRAWS = 200 # @param {type:"integer"}
 SEED = 20261229 # @param {type:"integer"}
 OUTPUT_DIR = "CircleDynamics_output" # @param {type:"string"}
+DOWNLOAD_TEMPLATES = False # @param {type:"boolean"}
 DOWNLOAD_ZIP = False # @param {type:"boolean"}
 SHOW_FIGURES = True # @param {type:"boolean"}
 # Automated notebook checks suppress interactive display; HTML exports still run.
@@ -57,20 +58,36 @@ The coverage cutoff withholds all shape metrics on insufficiently observed frame
 
 The numerical engine uses NumPy's compiled vectorized kernels and covariance eigendecomposition. There is no optional compiler or GPU requirement for computation. The interactive Plotly renderer may use hardware acceleration where supported; vector/static exports remain independent of WebGL. This notebook is AI-assisted experimental software, not a validated research method."""),
 nbf.v4.new_code_cell("# @title 3 · Coordinate-analysis engine\n"+(root/"circle_dynamics.py").read_text()),
-nbf.v4.new_code_cell("""# @title 4 · Run analysis and export
+nbf.v4.new_code_cell("""# @title 4 · Create downloadable input templates
+paths = write_input_templates()
+for path in paths:
+    print("Template/example:", path)
+if DOWNLOAD_TEMPLATES:
+    try:
+        from google.colab import files
+        for path in paths:
+            files.download(str(path))
+    except ImportError:
+        print("Templates are saved locally; browser download is available inside Colab.")
+print("Fill the 2D or 3D header template with your own measured inert-standard coordinates.")
+"""),
+nbf.v4.new_code_cell("""# @title 5 · Run analysis and export
 if SOURCE == "Synthetic demo":
     raw = synthetic_demo(dimensions=DEMO_DIMENSIONS, seed=SEED)
     input_kind = "fictional inert geometry demo"
-elif SOURCE == "CSV path":
-    raw = Path(CSV_PATH).read_bytes()
-    input_kind = "user-supplied inert standard CSV"
+elif SOURCE == "CSV/TSV path":
+    table_path = Path(TABLE_PATH)
+    if not table_path.is_file():
+        raise FileNotFoundError(f"Coordinate table not found: {table_path}")
+    raw = table_path.read_bytes()
+    input_kind = "user-supplied inert standard coordinate table"
 elif SOURCE == "Colab upload":
     from google.colab import files
     uploads = files.upload()
     if len(uploads) != 1:
-        raise ValueError("Select exactly one CSV file.")
+        raise ValueError("Select exactly one CSV or TSV file.")
     raw = next(iter(uploads.values()))
-    input_kind = "user-supplied inert standard CSV"
+    input_kind = "user-supplied inert standard coordinate table"
 else:
     raise ValueError("Select a supported source.")
 obs = load_observations(raw)

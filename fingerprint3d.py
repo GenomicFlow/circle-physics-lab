@@ -4,12 +4,13 @@ No sequence input, annotation, topology inference, physical simulation, or biolo
 """
 from __future__ import annotations
 import json
+import csv
 import re
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 REQUIRED = ["group", "object_id", "repeat_id", "point_id", "x", "y", "z"]
 METRICS = ["rg", "axis_ratio_21", "axis_ratio_31", "anisotropy"]
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_. -]{0,63}\Z")
@@ -48,8 +49,55 @@ def validate(data: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Maximum 500 object-repeat clouds per run")
     return d
 
+def load_table(path: str | Path) -> pd.DataFrame:
+    """Read an already-observed coordinate CSV/TSV; no sequence data."""
+    p=Path(path)
+    ext=p.suffix.lower()
+    if ext in {".fa",".fasta",".fna",".ffn",".fas",".gb",".gbk",".gbff",".genbank",".gz",".fsa"}:
+        raise ValueError("This module accepts measured x/y/z tables only, not FASTA or GenBank. Physical 3D coordinates cannot be inferred from a sequence file.")
+    if ext not in {".csv",".tsv"}:
+        raise ValueError("Use a .csv (comma-separated) or .tsv (tab-separated) coordinate table")
+    if p.stat().st_size>64*1024*1024:
+        raise ValueError("Table is larger than 64 MiB; use a smaller authorized table")
+    sep="," if ext==".csv" else "\t"
+    try:
+        with p.open(encoding="utf-8-sig",newline="") as stream:
+            reader=csv.reader(stream,delimiter=sep,strict=True)
+            header=next(reader,[])
+            if header and (header[0].startswith(">") or header[0].upper().startswith("LOCUS ")):
+                raise ValueError("Sequence file content detected; supply measured coordinate tables, not FASTA/GenBank")
+            if len(header)!=len(set(header)):
+                raise ValueError("CSV/TSV headers must be unique")
+            if set(header)!=set(REQUIRED):
+                raise ValueError("Table must contain exactly these columns: "+", ".join(REQUIRED))
+            count=0
+            for line,row in enumerate(reader,start=2):
+                if not row:
+                    continue
+                count+=1
+                if len(row)!=len(REQUIRED):
+                    raise ValueError(f"Malformed table row {line}: expected {len(REQUIRED)} fields")
+                if count>200_000:
+                    raise ValueError("Choose at most 200,000 rows")
+            if count==0:
+                raise ValueError("Template contains only headers; add measured coordinate rows first")
+    except (UnicodeDecodeError,csv.Error) as exc:
+        raise ValueError("Invalid UTF-8 comma/tab-separated coordinate table") from exc
+    return validate(pd.read_csv(p,sep=sep,encoding="utf-8-sig",keep_default_na=False,
+                                dtype={k:"string" for k in REQUIRED[:4]},index_col=False))
+
 def load_csv(path: str | Path) -> pd.DataFrame:
-    return validate(pd.read_csv(path, dtype={k:"string" for k in REQUIRED[:4]}))
+    """Backwards-compatible alias; accepts CSV and TSV."""
+    return load_table(path)
+
+def write_input_templates(directory: str | Path="fingerprint3d_templates"):
+    """Generate an empty CSV schema and a fictional example before import."""
+    out=Path(directory);out.mkdir(parents=True,exist_ok=True)
+    schema=out/"Fingerprint3D-template.csv"
+    demo=out/"Fingerprint3D-example.csv"
+    pd.DataFrame(columns=REQUIRED).to_csv(schema,index=False)
+    fictional_demo().to_csv(demo,index=False)
+    return schema,demo
 
 def descriptors(xyz: np.ndarray) -> dict:
     """Unweighted point-cloud covariance eigenspectrum; no reconstruction of connectivity.

@@ -31,3 +31,10 @@ The second command checks the module regression tests. The third executes the no
 ## Interpretation
 
 Model-based uncertainty intervals rely on each notebook's explicit assumptions. A sampling interval is not a guarantee of reference accuracy, and image projection is not a measurement of native physical topology. For experiments, choose calibrated independently established inert standards, document provenance and sampling assumptions, and validate selected measurement methods separately. The tools do not provide experimental protocols or biological inference.
+
+## v0.1.1 import and onboarding update · 2026-12-29
+
+- **33 combined regression tests passed** (CircleDynamics 9, TopoTruth 12, Fingerprint 3D 12).
+- All **14 notebook code cells** (5 + 4 + 5) ran in independent local Python processes, producing the original reports plus 7 template/example CSVs. The illustrative previews remain from the v0.1.0 demonstration.
+- Valid CSV and TSV inputs, strict schema checks and explicit incompatible-format rejection were tested. CircleDynamics was also run in both CSV and TSV file modes; Fingerprint 3D in local CSV path mode. Header-only templates intentionally require measurement rows before analysis.
+- Colab upload/download controls use the documented `google.colab.files` interface; the notebook code itself was executed locally, not the live Colab upload/download GUI. No experimental validation or biological inference is claimed. FASTA/GenBank contain sequence coordinates, not calibrated physical x/y/z or independent reference measurements.

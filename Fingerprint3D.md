@@ -1,12 +1,14 @@
 # Fingerprint 3D
-**Observed point-cloud geometry • GenomicFlow • research software prototype v0.1.0**
+**Observed point-cloud geometry • GenomicFlow • research software prototype v0.1.1**
 
 Fingerprint 3D compares *measured or otherwise supplied* three-dimensional point clouds of inert ring-shaped physical standards. Its demonstration is fictional mathematical geometry, not an experimental dataset. It is not a molecular simulator, sequence analyzer, biological topology detector, plasmid classifier, or mechanism prediction tool.
 
 ## Start in a notebook
-Open `Fingerprint3D.ipynb` in Google Colab or Jupyter and run the cells in order. The default example is self-contained and deterministic. No GitHub-specific files need to be downloaded alongside the notebook. Standard NumPy, pandas and Matplotlib are required; Plotly (optional WebGL viewer) is used only if available. The included standalone HTML viewer always works without Plotly or external network access; open its exported file in a browser. Real measurement CSV input must be already-observed calibrated coordinates from inert standards.
+Open `Fingerprint3D.ipynb` in Google Colab or Jupyter and run the cells in order. The default example is self-contained and deterministic. No GitHub-specific files need to be downloaded alongside the notebook. Standard NumPy, pandas and Matplotlib are required; Plotly (optional WebGL viewer) is used only if available. The included standalone HTML viewer always works without Plotly or external network access; open its exported file in a browser. Only already-observed calibrated coordinate tables from inert physical standards may be imported. In the template cell, set DOWNLOAD_TEMPLATES=True to request both CSV downloads in Colab; otherwise open the generated files in the local/runtime file pane. Use demo mode, upload exactly one CSV/TSV in Colab, or choose path mode for a local/runtime file.
 
-### Input schema (CSV)
+### Input schema (CSV or TSV)
+
+Download [header-only template](Fingerprint3D-template.csv) (add measurement rows before analyzing) or the [fictional geometric example](Fingerprint3D-example.csv) (not experimental). The notebook generates both files automatically. No FASTA or GenBank input: sequence coordinates cannot establish observed physical x/y/z. [CircleLedger](https://github.com/GenomicFlow/circle-ledger) is a separate sequence-coordinate visualization tool, not a reconstruction of observed molecular conformation. Files must be comma-separated .csv or tab-separated .tsv, UTF-8, no larger than 64 MiB.
 | Column | Meaning |
 |---|---|
 | group | Comparison group of independent physical objects |
@@ -35,4 +37,4 @@ python -m unittest -v test_fingerprint3d.py
 ```
 The notebook embeds the same module source and runs independently. No claim is made of biological or clinical validation. Analytical checks include exact circle and ellipse, rigid transform/point-order invariance, scaling, degenerate/invalid data, deterministic bootstrap, repeat weighting and actual export contents.
 
-Scientific context only: quantitative analysis of observed biomolecular geometry is an active research area (see [Nature Communications (2025)](https://www.nature.com/articles/s41467-025-60559-x)). This prototype does not implement that paper’s method or claim its novelty. Please cite GenomicFlow, *Fingerprint 3D* (prototype v0.1.0), when reporting analyses. Cite original experimental sources separately. No new license or DOI implied.
+Scientific context only: quantitative analysis of observed biomolecular geometry is an active research area (see [Nature Communications (2025)](https://www.nature.com/articles/s41467-025-60559-x)). This prototype does not implement that paper’s method or claim its novelty. Please cite GenomicFlow, *Fingerprint 3D* (prototype v0.1.1), when reporting analyses. Cite original experimental sources separately. No new license or DOI implied.

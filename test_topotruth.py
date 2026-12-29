@@ -36,6 +36,24 @@ class Tests(unittest.TestCase):
             p=Path(b)/"d.csv"
             p.write_text("record_id,reference,observation\nx,open,closed,extra\n")
             with self.assertRaises(ValueError):load_csv(p)
+    def test_tsv(self):
+        with tempfile.TemporaryDirectory() as b:
+            p=Path(b)/"standards.tsv"
+            p.write_text("record_id\treference\tobservation\tinstrument\nx\tclosed\tclosed\tA\ny\topen\t\tB\n")
+            self.assertEqual(analyze(load_csv(p))["summary"]["decisions"],1)
+    def test_wrong_delimiter_or_extension(self):
+        with tempfile.TemporaryDirectory() as b:
+            p=Path(b)/"invalid.tsv";p.write_text("record_id,reference,observation\nx,closed,closed\n")
+            with self.assertRaisesRegex(ValueError,"delimiter"):load_csv(p)
+            p=Path(b)/"invalid.fasta";p.write_text(">unused\n")
+            with self.assertRaisesRegex(ValueError,"FASTA"):load_csv(p)
+    def test_templates(self):
+        with tempfile.TemporaryDirectory() as b:
+            template, example=NS["write_templates"](b)
+            self.assertEqual(template.read_text().strip(),"record_id,reference,observation,instrument")
+            self.assertEqual(load_csv(template).shape,(0,4))
+            self.assertEqual(analyze(load_csv(example))["summary"]["known_references"],48)
+            self.assertTrue(all(x.startswith("FICTIONAL-") for x in load_csv(example).record_id))
     def test_strata(self):
         r=analyze(demo());self.assertEqual(r["summary"]["total_rows"],49)
         self.assertEqual(r["summary"]["known_references"],48)

@@ -2,9 +2,9 @@
 
 **Three complementary notebooks for the geometry and quality of circular-shape measurements.**
 
-GenomicFlow · v0.1.0 prototype · experimental research software concept
+GenomicFlow · v0.1.1 prototype · import and onboarding update · experimental research software concept
 
-![CirclePhysics Lab: three fictional-demonstration previews](social-preview.png)
+![CirclePhysics Lab: three fictional v0.1.0 demonstration previews](social-preview.png)
 
 | Notebook | Question it helps explore | Run now |
 | --- | --- | --- |
@@ -13,6 +13,17 @@ GenomicFlow · v0.1.0 prototype · experimental research software concept
 | **[Fingerprint 3D](Fingerprint3D.ipynb)** | How does measured shape geometry vary across independently observed objects? | [Open in Colab](https://colab.research.google.com/github/GenomicFlow/circle-physics-lab/blob/main/Fingerprint3D.ipynb) |
 
 [CircleDynamics preview](CircleDynamics-preview.svg) · [TopoTruth preview](TopoTruth-preview.svg) · [Fingerprint 3D preview](Fingerprint3D-geometry.png)
+
+## Choose the input you actually have
+
+| What you have | Where to start | Downloadable CSV examples |
+| --- | --- | --- |
+| Coordinates of landmarks measured at different time points | CircleDynamics | [2D template](CircleDynamics-template.csv) · [3D template](CircleDynamics-template-3d.csv) · [Fictional example](CircleDynamics-example.csv) |
+| Independent reference labels and observation labels for inert ring standards | TopoTruth | [Empty template](TopoTruth-template.csv) · [Fictional example](TopoTruth-example.csv) |
+| Previously measured numeric x, y, z observations | Fingerprint 3D | [Empty template](Fingerprint3D-template.csv) · [Fictional example](Fingerprint3D-example.csv) |
+| A FASTA or GenBank file | [CircleLedger sequence-coordinate viewer](https://genomicflow.github.io/circle-ledger/) | Not a measurement CSV; no physical coordinates can be inferred from a sequence alone. |
+
+Every notebook offers a built-in demonstration, local CSV/TSV input, or a Colab file chooser, and writes the example and template files for inspection before import. Templates contain only headers; fill them with authorized, independently measured data. Examples are entirely fictional. Keep coordinates in a consistent calibrated unit. A textual sequence's base positions (1, 2, 3…) are **sequence coordinates**, not physical x/y/z coordinates. A schematic display cannot substitute for measured 3D points or independently established reference labels.
 
 ## Start in minutes
 
@@ -30,7 +41,7 @@ The notebooks analyze supplied numerical geometry or supplied measurement labels
 - [Verification notes](VALIDATION.md)
 - [Optional C++17 numerical kernel](Native-Cpp.md): local centroid/covariance demonstration independently checked against NumPy; not required by the Colab notebooks.
 
-Software citation: GenomicFlow (2026), *CirclePhysics Lab* (v0.1.0 prototype) [Computer software], https://github.com/GenomicFlow/circle-physics-lab. Please identify the module and commit or version used in publications. [Machine-readable citation](CITATION.cff). No DOI or paper has been assigned. Public source is available for inspection; no additional project license is implied.
+Software citation: GenomicFlow (2026), *CirclePhysics Lab* (v0.1.1 prototype) [Computer software], https://github.com/GenomicFlow/circle-physics-lab. Please identify the module and commit or version used in publications. [Machine-readable citation](CITATION.cff). No DOI or paper has been assigned. Public source is available for inspection; no additional project license is implied.
 
 ## Research context and prior work
 

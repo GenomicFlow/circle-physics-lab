@@ -49,6 +49,36 @@ class GeometryTests(unittest.TestCase):
         with self.assertRaises(ValueError):f.validate(pd.concat([d,d.iloc[[0]]]))
         d.loc[0,"group"]="=formula"
         with self.assertRaises(ValueError): f.validate(d)
+    def test_input_templates(self):
+        with tempfile.TemporaryDirectory() as p:
+            schema,example=f.write_input_templates(p)
+            self.assertEqual(schema.read_text().strip(),",".join(f.REQUIRED))
+            data=f.load_table(example)
+            self.assertEqual(len(data),2560)
+            self.assertEqual(data.object_id.nunique(),10)
+            self.assertTrue(data.group.str.startswith("Fictional ").all())
+            with self.assertRaisesRegex(ValueError,"only headers"):f.load_table(schema)
+    def test_tsv_and_label_preservation(self):
+        with tempfile.TemporaryDirectory() as p:
+            tf=Path(p)/"measurement.tsv"
+            d=f.fictional_demo().iloc[:8].copy()
+            d["object_id"]="0001";d["repeat_id"]="NA"
+            d.to_csv(tf,index=False,sep="\t",encoding="utf-8-sig")
+            actual=f.load_table(tf)
+            self.assertEqual(actual.object_id.iloc[0],"0001")
+            self.assertEqual(actual.repeat_id.iloc[0],"NA")
+            self.assertEqual(len(actual),8)
+            np.testing.assert_allclose(actual[["x","y","z"]],d[["x","y","z"]])
+    def test_table_rejects_sequences_and_malformed_rows(self):
+        with tempfile.TemporaryDirectory() as p:
+            for name,body in [("x.fasta",">test\nACGT\n"),("x.gbk","LOCUS TEST"),("x.csv",">test\nACGT\n"),("x.csv","LOCUS TEST")]:
+                path=Path(p)/name;path.write_text(body)
+                with self.assertRaisesRegex(ValueError,"FASTA|GenBank"):f.load_table(path)
+            path=Path(p)/"x.csv"
+            path.write_text(",".join(f.REQUIRED)+",group\n")
+            with self.assertRaisesRegex(ValueError,"unique"):f.load_table(path)
+            path.write_text(",".join(f.REQUIRED)+"\na,b,c,d,1,2,3,EXTRA\n")
+            with self.assertRaisesRegex(ValueError,"Malformed"):f.load_table(path)
     def test_export(self):
         import matplotlib.pyplot as plt
         with tempfile.TemporaryDirectory() as p:
